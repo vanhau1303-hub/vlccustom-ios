@@ -209,12 +209,14 @@ enum WakeAutoFill {
         Task.detached(priority: .utility) {
             var target = WakeTargetStore.target(for: host) ?? WakeTarget()
             let before = target
-            let address = resolveIPv4(host)
+            // "host:port" (a server on another SMB port): the name alone.
+            let name = host.split(separator: ":").first.map(String.init) ?? host
+            let address = resolveIPv4(name)
             if let address, isPrivate(address) {
                 if target.lanAddress.isEmpty { target.lanAddress = address }
                 if target.mac.isEmpty, let mac = netbiosMAC(address) { target.mac = mac }
-            } else if target.wanHost.isEmpty, !isIPv4(host) {
-                target.wanHost = host
+            } else if target.wanHost.isEmpty, !isIPv4(name), address != nil {
+                target.wanHost = name
             }
             // The same PC saved under its other address (same login): share what each one knows.
             for profile in SmbServerStore.load()
