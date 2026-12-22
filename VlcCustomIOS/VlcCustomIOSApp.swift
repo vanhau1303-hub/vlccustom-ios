@@ -34,7 +34,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 }
 
 enum OrientationLock {
-    static private(set) var mask: UIInterfaceOrientationMask = .allButUpsideDown
+    static private(set) var mask: UIInterfaceOrientationMask = DeviceLayout.isPad ? .all : .allButUpsideDown
 
     /// Forces the interface into `orientation` and keeps it there until `unlock()`.
     static func lock(_ orientation: UIInterfaceOrientationMask) {
@@ -44,7 +44,7 @@ enum OrientationLock {
 
     /// Back to following the device (portrait + both landscapes).
     static func unlock() {
-        guard mask != .allButUpsideDown else { return }
+        guard !DeviceLayout.isPad, mask != .allButUpsideDown else { return }
         mask = .allButUpsideDown
         apply(.allButUpsideDown)
     }

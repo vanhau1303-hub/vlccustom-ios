@@ -10,6 +10,10 @@ on:
         description: "Runner label (macos-15, macos-15-intel, macos-14)"
         required: false
         default: macos-15-intel
+      device:
+        description: "Simulator to use: part of its name (iPhone, iPad Pro 11, iPad Pro 13...)"
+        required: false
+        default: iPhone
   push:
     branches: [main, master]
     paths:
@@ -108,19 +112,21 @@ jobs:
       - name: Screenshots
         run: |
           set -e
-          DEVICE_ID=$(xcrun simctl list devices available -j | python3 -c "
-          import json, sys
+          export WANT="${{ inputs.device || 'iPhone' }}"
+          DEVICE_ID=$(WANT="$WANT" xcrun simctl list devices available -j | python3 -c "
+          import json, os, sys
+          want = os.environ['WANT'].lower().split()
           data = json.load(sys.stdin)
           for runtime, devices in data['devices'].items():
               if 'iOS' not in runtime:
                   continue
               for d in devices:
-                  if 'iPhone' in d['name'] and 'Pro' in d['name']:
+                  if all(w in d['name'].lower() for w in want) and 'Pro' in d['name']:
                       print(d['udid']); sys.exit(0)
           for runtime, devices in data['devices'].items():
               if 'iOS' in runtime:
                   for d in devices:
-                      if 'iPhone' in d['name']:
+                      if all(w in d['name'].lower() for w in want):
                           print(d['udid']); sys.exit(0)
           sys.exit(1)
           ")
@@ -151,14 +157,14 @@ jobs:
           shot 02_mang_dark_pink 1 "#FF375F" dark 8 "media/Phim"
           shot 03_favorites_light_violet 0 "#BF5AF2" light 8 "media/Phim"
           shot 04_favorites_dark_orange 0 "#FF9F0A" dark 8 "media/Phim"
-          shot 05_settings_light_green 2 "#30D158" light 5 "media/Phim"
-          shot 06_settings_dark_indigo 2 "#5E5CE6" dark 5 "media/Phim"
+          shot 05_settings_light_green 2 "#30D158" light 12 "media/Phim"
+          shot 06_settings_dark_indigo 2 "#5E5CE6" dark 12 "media/Phim"
           shot 07_shares_light 1 "#0A84FF" light 8 ""
           # Wake-on-LAN: the page of a saved server, filled as the auto-fill finds it on the user's PC, then waking.
           export SIMCTL_CHILD_DEMO_WOL_HOST="nhabadiem.duckdns.org"
           export SIMCTL_CHILD_DEMO_WOL_PREFILL="50-EB-F6-5B-7A-48|192.168.1.242|nhabadiem.duckdns.org"
-          shot 10_wol_page 2 "#0A84FF" light 5 "media/Phim"
-          shot 11_wol_page_dark 2 "#5E5CE6" dark 5 "media/Phim"
+          shot 10_wol_page 2 "#0A84FF" light 12 "media/Phim"
+          shot 11_wol_page_dark 2 "#5E5CE6" dark 12 "media/Phim"
           export SIMCTL_CHILD_DEMO_WOL_WAKE="1"
           shot 12_wol_waking 2 "#0A84FF" light 9 "media/Phim"
           unset SIMCTL_CHILD_DEMO_WOL_HOST SIMCTL_CHILD_DEMO_WOL_PREFILL SIMCTL_CHILD_DEMO_WOL_WAKE

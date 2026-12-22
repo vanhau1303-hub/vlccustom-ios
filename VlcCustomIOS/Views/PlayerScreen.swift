@@ -101,8 +101,24 @@ struct PlayerScreen: View {
 
             GestureHintView(hint: hint)
 
+            if !locked {
+                PlayerKeyboardShortcuts(
+                    toggle: { player.togglePlayPause() },
+                    skip: { direction in
+                        let seconds = direction * PlayerSettings.doubleTapSeconds
+                        player.skip(ms: Int32(seconds * 1000))
+                        showHint(seconds > 0 ? "+\(seconds)s" : "\(seconds)s")
+                    },
+                    volume: { step in
+                        let value = min(1, max(0, SystemVolume.current + step))
+                        SystemVolume.set(value)
+                        showHint("Âm lượng \(Int((value * 100).rounded()))%")
+                    },
+                    close: { close() })
+            }
+
             LiveCueOverlay(clock: player.clock, live: live)
-                .padding(.bottom, showControls ? 230 : 28)
+                .padding(.bottom, showControls ? DeviceLayout.isPad ? 275 : 230 : 28)
                 .allowsHitTesting(false)
 
             LiveStatusBadge(live: live)
@@ -113,7 +129,7 @@ struct PlayerScreen: View {
                 } onDismiss: {
                     player.resumeOffer = nil
                 }
-                .padding(.bottom, showControls ? 240 : 40)
+                .padding(.bottom, showControls ? DeviceLayout.isPad ? 285 : 240 : 40)
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .transition(.opacity)
                 .task(id: offer) {
@@ -127,7 +143,7 @@ struct PlayerScreen: View {
                 StartOverBanner(timeText: format(from)) {
                     withAnimation { player.startOver() }
                 }
-                .padding(.bottom, showControls ? 240 : 40)
+                .padding(.bottom, showControls ? DeviceLayout.isPad ? 285 : 240 : 40)
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .transition(.opacity)
                 .task(id: from) {
@@ -189,10 +205,13 @@ struct PlayerScreen: View {
                             Button { cycleSpeed(); keepControlsVisible() } label: {
                                 Text(speedLabel).font(.subheadline.monospacedDigit().weight(.semibold))
                                     .foregroundStyle(.white)
-                                    .frame(width: 44, height: 44)
+                                    .frame(width: 44 * DeviceLayout.scale, height: 44 * DeviceLayout.scale)
                                     .background(Circle().fill(Color.black.opacity(0.35)))
                             }
-                            controlButton("rotate.right") { toggleOrientation(landscapeNow: geo.size.width > geo.size.height) }
+                            // The iPad turns with the hand; iPadOS does not let an app that shares the screen lock it.
+                            if !DeviceLayout.isPad {
+                                controlButton("rotate.right") { toggleOrientation(landscapeNow: geo.size.width > geo.size.height) }
+                            }
                             if queue.items.count > 1 {
                                 controlButton("list.bullet") { showQueue = true }
                             }
@@ -297,9 +316,9 @@ struct PlayerScreen: View {
 
     private func controlIcon(_ systemName: String) -> some View {
         Image(systemName: systemName)
-            .font(.system(size: 18, weight: .semibold))
+            .font(.system(size: 18 * DeviceLayout.scale, weight: .semibold))
             .foregroundStyle(.white)
-            .frame(width: 44, height: 44)
+            .frame(width: 44 * DeviceLayout.scale, height: 44 * DeviceLayout.scale)
             .background(Circle().fill(Color.black.opacity(0.35)))
             .contentShape(Circle())
     }
@@ -311,7 +330,7 @@ struct PlayerScreen: View {
     private func transportButton(_ systemName: String, size: CGFloat, action: @escaping () -> Void) -> some View {
         Button { action(); keepControlsVisible() } label: {
             Image(systemName: systemName)
-                .font(.system(size: size))
+                .font(.system(size: size * DeviceLayout.scale))
                 .foregroundStyle(.white)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())

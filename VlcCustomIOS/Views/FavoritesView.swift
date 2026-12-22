@@ -7,6 +7,7 @@ struct FavoritesView: View {
     @State private var playing = false
     @State private var viewer: ImageViewerTarget?
     @ObservedObject private var navigator = AppNavigator.shared
+    @ObservedObject private var librarySettings = LibrarySettings.shared
 
     var body: some View {
         NavigationStack {
@@ -18,7 +19,7 @@ struct FavoritesView: View {
                     )
                 } else {
                     GeometryReader { geo in
-                        let columns = geo.size.width > geo.size.height ? 4 : 2
+                        let columns = DeviceLayout.gridColumns(geo.size, thumbnails: librarySettings.thumbnailSize)
                         let spacing: CGFloat = 12
                         let width = max(80, floor((geo.size.width - 32 - spacing * CGFloat(columns - 1)) / CGFloat(columns)))
                         ScrollView {

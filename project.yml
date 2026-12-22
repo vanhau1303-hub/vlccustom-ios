@@ -20,7 +20,7 @@ targets:
     info:
       path: VlcCustomIOS/Info.plist
       properties:
-        CFBundleShortVersionString: "0.72"
+        CFBundleShortVersionString: "0.73"
         UILaunchScreen: {}
         # Without this key iPhone ProMotion screens cap third-party apps at 60Hz: scrolling, swipes and animations
         # now run at up to 120Hz.
@@ -36,10 +36,16 @@ targets:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+        # All four on iPad: required for Split View / Slide Over / Stage Manager.
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.vlccustom.ios
-        MARKETING_VERSION: "0.72"
+        MARKETING_VERSION: "0.73"
         CURRENT_PROJECT_VERSION: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Manual

@@ -39,16 +39,17 @@ struct ContinueWatchingView: View {
             if !items.isEmpty {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Làm trống danh sách") { confirmClear = true }
+                        // On the button: the iPad shows it as a popover pointing at it.
+                        .confirmationDialog("Làm trống danh sách đang xem dở?", isPresented: $confirmClear, titleVisibility: .visible) {
+                            Button("Bỏ \(items.count) video khỏi danh sách", role: .destructive) {
+                                withAnimation { history.clearAllPositions() }
+                            }
+                            Button("Huỷ", role: .cancel) {}
+                        } message: {
+                            Text("Chỉ bỏ khỏi danh sách này — video trên máy chủ vẫn còn nguyên, không bị xoá. Mở lại sẽ phát từ đầu; dấu \"Đã xem\" vẫn giữ.")
+                        }
                 }
             }
-        }
-        .confirmationDialog("Làm trống danh sách đang xem dở?", isPresented: $confirmClear, titleVisibility: .visible) {
-            Button("Bỏ \(items.count) video khỏi danh sách", role: .destructive) {
-                withAnimation { history.clearAllPositions() }
-            }
-            Button("Huỷ", role: .cancel) {}
-        } message: {
-            Text("Chỉ bỏ khỏi danh sách này — video trên máy chủ vẫn còn nguyên, không bị xoá. Mở lại sẽ phát từ đầu; dấu \"Đã xem\" vẫn giữ.")
         }
         .fullScreenCover(isPresented: $playing) {
             PlayerScreen(onClose: { withoutSlide { playing = false } })

@@ -145,9 +145,8 @@ struct SmbFolderContent: View {
     @ViewBuilder
     private var content: some View {
         if librarySettings.viewMode == .grid {
-            // As big as the screen allows: 2 columns upright, 4 in landscape.
             GeometryReader { geo in
-                let columns = geo.size.width > geo.size.height ? 4 : 2
+                let columns = DeviceLayout.gridColumns(geo.size, thumbnails: librarySettings.thumbnailSize)
                 let spacing: CGFloat = 12
                 let cellWidth = max(80, floor((geo.size.width - 32 - spacing * CGFloat(columns - 1)) / CGFloat(columns)))
                 ScrollView {

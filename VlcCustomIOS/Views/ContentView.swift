@@ -129,92 +129,126 @@ private enum LibraryScreen: String, Identifiable, CaseIterable {
     }
 }
 
+/// The pages of Cài đặt.
+private enum SettingsPage: String, Hashable {
+    case continueWatching, appearance, player, subtitles, wakeOnLan, thumbnails, diagnostics
+
+    @ViewBuilder
+    var view: some View {
+        switch self {
+        case .continueWatching: ContinueWatchingView()
+        case .appearance: AppearanceSettingsView()
+        case .player: PlayerSettingsView()
+        case .subtitles: SubtitleSettingsView()
+        case .wakeOnLan: WakeOnLanListView()
+        case .thumbnails: ThumbnailSettingsView()
+        case .diagnostics: DiagnosticsSettingsView()
+        }
+    }
+}
+
+/// iPhone: a list that opens each page. iPad: the list on the left, the chosen page beside it.
 struct SettingsView: View {
     @State private var library: LibraryScreen?
+    @State private var selection: SettingsPage? = SettingsPage(rawValue: ProcessInfo.processInfo.environment["DEMO_SETTINGS_PAGE"] ?? "") ?? .continueWatching
     @ObservedObject private var backfill = ThumbnailBackfill.shared
     @ObservedObject private var history = WatchHistory.shared
     /// CI screenshots: DEMO_WOL_HOST opens that server's Wake-on-LAN page.
     @State private var demoWakeHost = ProcessInfo.processInfo.environment["DEMO_WOL_HOST"]
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    NavigationLink {
-                        ContinueWatchingView()
-                    } label: {
-                        HStack {
-                            IconLabel("Đang xem dở", systemName: "clock.arrow.circlepath", color: .orange)
-                            Spacer()
-                            let count = history.inProgress.count
-                            if count > 0 { Text("\(count)").foregroundStyle(.secondary) }
+        Group {
+            if DeviceLayout.isPad {
+                NavigationSplitView(columnVisibility: .constant(.all)) {
+                    List(selection: $selection) { rows }
+                        .navigationTitle("Cài đặt")
+                } detail: {
+                    // A fresh stack per page, so a sub-page of the previous one does not stay on top.
+                    NavigationStack { (selection ?? .continueWatching).view }
+                        .id(selection)
+                }
+                .navigationSplitViewStyle(.balanced)
+            } else {
+                NavigationStack {
+                    List { rows }
+                        .navigationTitle("Cài đặt")
+                        .navigationDestination(isPresented: Binding(get: { demoWakeHost != nil }, set: { if !$0 { demoWakeHost = nil } })) {
+                            WakeOnLanView(host: demoWakeHost ?? "")
                         }
+                }
+            }
+        }
+        .sheet(item: $library) { screen in
+            Group {
+                switch screen {
+                case .video: LocalLibraryView()
+                case .music: MusicLibraryView()
+                case .images: ImagesLibraryView()
+                case .playlists: PlaylistsView()
+                }
+            }
+            .musicPlayerHost()
+            .tint(AppTheme.shared.accent)
+        }
+    }
+
+    @ViewBuilder
+    private func link<Label: View>(_ page: SettingsPage, @ViewBuilder label: () -> Label) -> some View {
+        if DeviceLayout.isPad {
+            NavigationLink(value: page, label: label)
+        } else {
+            NavigationLink(destination: { page.view }, label: label)
+        }
+    }
+
+    @ViewBuilder
+    private var rows: some View {
+        Section {
+            link(.continueWatching) {
+                HStack {
+                    IconLabel("Đang xem dở", systemName: "clock.arrow.circlepath", color: .orange)
+                    Spacer()
+                    let count = history.inProgress.count
+                    if count > 0 { Text("\(count)").foregroundStyle(.secondary) }
+                }
+            }
+        }
+        Section {
+            link(.appearance) { IconLabel("Giao diện", systemName: "paintbrush.fill", color: AppTheme.shared.accent) }
+            link(.player) { IconLabel("Trình phát", systemName: "play.rectangle.fill", color: .blue) }
+            link(.subtitles) { IconLabel("Phụ đề", systemName: "captions.bubble.fill", color: .mint) }
+            link(.wakeOnLan) { IconLabel("Wake-on-LAN", systemName: "power", color: .red) }
+            link(.thumbnails) {
+                HStack {
+                    IconLabel("Thumbnail", systemName: "photo.stack.fill", color: .indigo)
+                    Spacer()
+                    if backfill.phase != .idle {
+                        Text("Đang chạy nền").font(.footnote).foregroundStyle(.secondary)
                     }
                 }
-                Section {
-                    NavigationLink { AppearanceSettingsView() } label: {
-                        IconLabel("Giao diện", systemName: "paintbrush.fill", color: AppTheme.shared.accent)
-                    }
-                    NavigationLink { PlayerSettingsView() } label: {
-                        IconLabel("Trình phát", systemName: "play.rectangle.fill", color: .blue)
-                    }
-                    NavigationLink { SubtitleSettingsView() } label: {
-                        IconLabel("Phụ đề", systemName: "captions.bubble.fill", color: .mint)
-                    }
-                    NavigationLink { WakeOnLanListView() } label: {
-                        IconLabel("Wake-on-LAN", systemName: "power", color: .red)
-                    }
-                    NavigationLink { ThumbnailSettingsView() } label: {
-                        HStack {
-                            IconLabel("Thumbnail", systemName: "photo.stack.fill", color: .indigo)
-                            Spacer()
-                            if backfill.phase != .idle {
-                                Text("Đang chạy nền").font(.footnote).foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                }
-                Section("Thư viện") {
-                    ForEach(LibraryScreen.allCases) { screen in
-                        Button { library = screen } label: {
-                            HStack {
-                                IconLabel(screen.title, systemName: screen.icon, color: screen.color)
-                                Spacer()
-                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-                            }
-                            .contentShape(Rectangle())
-                        }
-                        // Row text in the normal text color (a List button is drawn in the main color otherwise).
-                        .buttonStyle(.plain)
-                    }
-                }
-                Section {
-                    NavigationLink { DiagnosticsSettingsView() } label: {
-                        IconLabel("Chẩn đoán", systemName: "stethoscope", color: .green)
-                    }
+            }
+        }
+        Section("Thư viện") {
+            ForEach(LibraryScreen.allCases) { screen in
+                Button { library = screen } label: {
                     HStack {
-                        IconLabel("Phiên bản", systemName: "info", color: .gray)
+                        IconLabel(screen.title, systemName: screen.icon, color: screen.color)
                         Spacer()
-                        Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")
-                            .foregroundStyle(.secondary)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                     }
+                    .contentShape(Rectangle())
                 }
+                // Row text in the normal text color (a List button is drawn in the main color otherwise).
+                .buttonStyle(.plain)
             }
-            .navigationTitle("Cài đặt")
-            .navigationDestination(isPresented: Binding(get: { demoWakeHost != nil }, set: { if !$0 { demoWakeHost = nil } })) {
-                WakeOnLanView(host: demoWakeHost ?? "")
-            }
-            .sheet(item: $library) { screen in
-                Group {
-                    switch screen {
-                    case .video: LocalLibraryView()
-                    case .music: MusicLibraryView()
-                    case .images: ImagesLibraryView()
-                    case .playlists: PlaylistsView()
-                    }
-                }
-                .musicPlayerHost()
-                .tint(AppTheme.shared.accent)
+        }
+        Section {
+            link(.diagnostics) { IconLabel("Chẩn đoán", systemName: "stethoscope", color: .green) }
+            HStack {
+                IconLabel("Phiên bản", systemName: "info", color: .gray)
+                Spacer()
+                Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")
+                    .foregroundStyle(.secondary)
             }
         }
     }

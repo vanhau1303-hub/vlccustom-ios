@@ -13,6 +13,8 @@ struct MusicPlayerScreen: View {
     @State private var volumeDrag: Float?
     @State private var hint: String?
 
+    private let artworkSide: CGFloat = DeviceLayout.isPad ? 420 : 280
+
     var body: some View {
         GeometryReader { geo in
             content
@@ -84,10 +86,10 @@ struct MusicPlayerScreen: View {
                             .background(Color.secondary.opacity(0.1))
                     }
                 }
-                .frame(width: 280, height: 280)
+                .frame(width: artworkSide, height: artworkSide)
                 .clipShape(RoundedRectangle(cornerRadius: 16))
                 .contentShape(Rectangle())
-                .gesture(SpatialTapGesture(count: 2).onEnded { value in handleDoubleTap(value.location, width: 280) })
+                .gesture(SpatialTapGesture(count: 2).onEnded { value in handleDoubleTap(value.location, width: artworkSide) })
                 .shadow(color: .black.opacity(0.2), radius: 12, y: 6)
 
                 VStack(spacing: 4) {

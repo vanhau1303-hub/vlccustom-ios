@@ -50,8 +50,8 @@ struct SmbBrowserView: View {
             VStack(alignment: .leading, spacing: 8) {
                 if browsingHost == nil {
                     Group {
-                        connectForm
-                        if !savedProfiles.isEmpty { savedServersRow }
+                        connectForm.frame(maxWidth: 560)
+                        if !savedProfiles.isEmpty { savedServersRow.frame(maxWidth: 560) }
                         if let wakeStatus {
                             HStack(spacing: 8) { ProgressView(); Text(wakeStatus).font(.footnote) }
                         } else if let status {
@@ -66,6 +66,7 @@ struct SmbBrowserView: View {
                             }
                         }
                     }
+                    .frame(maxWidth: .infinity)
                     .padding(.horizontal)
                 } else {
                     HStack(spacing: 8) {

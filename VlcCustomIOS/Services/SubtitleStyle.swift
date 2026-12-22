@@ -140,7 +140,7 @@ struct SubtitleLineView: View {
     var body: some View {
         Text(text)
             .multilineTextAlignment(.center)
-            .font(style.font.font(size: style.size, bold: style.bold))
+            .font(style.font.font(size: style.size * DeviceLayout.subtitleScale, bold: style.bold))
             .foregroundStyle(style.color)
             .shadow(color: .black.opacity(style.outlined ? 0.95 : 0), radius: 1)
             .shadow(color: .black.opacity(style.outlined ? 0.8 : 0), radius: 3)
@@ -162,7 +162,7 @@ struct SubtitleStyleSection: View {
                 SubtitleLineView(text: "Phụ đề sẽ trông như thế này.\nXin chào, hôm nay thế nào?")
                     .padding(.horizontal, 8)
             }
-            .frame(height: 130)
+            .frame(height: DeviceLayout.isPad ? 190 : 130)
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
 
