@@ -150,6 +150,7 @@ private enum SettingsPage: String, Hashable {
 /// iPhone: a list that opens each page. iPad: the list on the left, the chosen page beside it.
 struct SettingsView: View {
     @State private var library: LibraryScreen?
+    @State private var columns = NavigationSplitViewVisibility.all
     @State private var selection: SettingsPage? = SettingsPage(rawValue: ProcessInfo.processInfo.environment["DEMO_SETTINGS_PAGE"] ?? "") ?? .continueWatching
     @ObservedObject private var backfill = ThumbnailBackfill.shared
     @ObservedObject private var history = WatchHistory.shared
@@ -159,7 +160,7 @@ struct SettingsView: View {
     var body: some View {
         Group {
             if DeviceLayout.isPad {
-                NavigationSplitView(columnVisibility: .constant(.all)) {
+                NavigationSplitView(columnVisibility: $columns) {
                     List(selection: $selection) { rows }
                         .navigationTitle("Cài đặt")
                 } detail: {
